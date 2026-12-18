@@ -94,8 +94,8 @@
       education: {
         tenthScore: "94.6%",
         twelfthScore: "92.8%",
-        collegeName: "Vellore Institute of Technology",
-        degree: "Bachelor of Technology (B.Tech)",
+        collegeName: "Vellore Institute of Technology (VIT) Bhopal",
+        degree: "B. Tech CSE AI ML",
         branch: "Computer Science and Engineering",
         cgpa: "9.12",
         graduationYear: "2025",
@@ -163,8 +163,8 @@
       education: {
         tenthScore: "94.6%",
         twelfthScore: "92.8%",
-        collegeName: "Vellore Institute of Technology",
-        degree: "Bachelor of Technology (B.Tech)",
+        collegeName: "Vellore Institute of Technology (VIT) Bhopal",
+        degree: "B. Tech CSE AI ML",
         branch: "Computer Science (AI & Machine Learning)",
         cgpa: "9.12",
         graduationYear: "2025",
@@ -232,8 +232,8 @@
       education: {
         tenthScore: "94.6%",
         twelfthScore: "92.8%",
-        collegeName: "Vellore Institute of Technology",
-        degree: "Bachelor of Technology (B.Tech)",
+        collegeName: "Vellore Institute of Technology (VIT) Bhopal",
+        degree: "B. Tech CSE AI ML",
         branch: "Computer Science and Engineering",
         cgpa: "9.12",
         graduationYear: "2025",

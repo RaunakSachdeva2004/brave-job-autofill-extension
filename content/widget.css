@@ -54,7 +54,9 @@
   padding: 11px 18px;
   font-size: 13.5px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
   box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.5), 0 4px 10px -2px rgba(15, 23, 42, 0.2);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
@@ -62,6 +64,12 @@
 .sa-fab-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 14px 28px -5px rgba(79, 70, 229, 0.65);
+}
+
+#smartapply-floating-container.sa-dragging .sa-fab-btn {
+  cursor: grabbing;
+  transition: none;
+  transform: scale(1.02);
 }
 
 .sa-fab-badge {
@@ -77,9 +85,11 @@
   position: fixed;
   bottom: 78px;
   right: 24px;
-  width: 390px;
-  max-width: calc(100vw - 32px);
-  max-height: 76vh;
+  width: 430px;
+  min-width: 340px;
+  min-height: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: 82vh;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
@@ -87,7 +97,13 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  resize: both;
   z-index: 2147483641;
+}
+
+.sa-panel.sa-dragging {
+  user-select: none;
+  box-shadow: 0 26px 50px -12px rgba(15, 23, 42, 0.36);
 }
 
 .sa-panel.sa-hidden {
@@ -97,10 +113,17 @@
 .sa-panel-header {
   background: #0f172a;
   color: #ffffff;
-  padding: 14px 16px;
+  padding: 13px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.sa-panel.sa-dragging .sa-panel-header {
+  cursor: grabbing;
 }
 
 .sa-panel-title {
@@ -111,13 +134,53 @@
   gap: 8px;
 }
 
+.sa-drag-grip {
+  color: #64748b;
+  font-size: 14px;
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.sa-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sa-header-icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0;
+}
+
+.sa-header-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
 .sa-close-btn {
   background: transparent;
   border: none;
   color: #94a3b8;
   cursor: pointer;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .sa-close-btn:hover {
@@ -219,20 +282,36 @@
 .sa-field-card-top {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.sa-field-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .sa-field-name {
   font-weight: 600;
   color: #1e293b;
+  word-break: break-word;
+}
+
+.sa-field-mapping {
+  font-size: 10.5px;
+  color: #64748b;
 }
 
 .sa-pill {
   font-size: 10.5px;
   font-weight: 600;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sa-pill-matched {
@@ -251,13 +330,68 @@
 }
 
 .sa-field-val {
-  color: #475569;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 6px;
+  padding: 6px 8px;
   word-break: break-word;
+  white-space: pre-wrap;
   font-size: 11.5px;
+  line-height: 1.4;
+  max-height: 80px;
+  overflow-y: auto;
   margin-bottom: 6px;
 }
 
+.sa-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.sa-mini-btn {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sa-mini-btn:hover {
+  background: #f1f5f9;
+}
+
+.sa-mini-btn-fill {
+  border-color: #c7d2fe;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.sa-mini-btn-fill:hover {
+  background: #e0e7ff;
+}
+
+.sa-summary-strip {
+  padding: 6px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 11px;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .sa-manual-select {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   padding: 4px 6px;
   font-size: 11.5px;

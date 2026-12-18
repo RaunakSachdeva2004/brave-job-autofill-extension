@@ -39,6 +39,16 @@
                (v && (normTarget.includes(v) || v.includes(normTarget)));
       });
     }
+    // 3. Space/dot-insensitive fallback (e.g. "B. Tech CSE AI ML" matching "B.Tech")
+    if (!bestOpt) {
+      const compactTarget = normTarget.replace(/[\s.]+/g, "");
+      bestOpt = options.find((o) => {
+        const t = o.text.toLowerCase().replace(/[\s.]+/g, "");
+        const v = o.value.toLowerCase().replace(/[\s.]+/g, "");
+        return (t && (compactTarget.includes(t) || t.includes(compactTarget))) ||
+               (v && (compactTarget.includes(v) || v.includes(compactTarget)));
+      });
+    }
 
     if (bestOpt) {
       selectEl.value = bestOpt.value;

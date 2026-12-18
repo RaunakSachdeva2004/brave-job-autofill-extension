@@ -16,6 +16,8 @@
   let isDismissedOnThisTab = false;
   let isTornDown = false;
   let domObserver = null;
+  let suppressNextFabClick = false;
+  let isDraggingWidget = false;
 
   function isExtensionContextValid() {
     try {
@@ -135,7 +137,140 @@
     } else {
       container.style.display = "";
     }
+    if (!isDraggingWidget) {
+      applyFabPosition();
+      applyPanelPosition();
+    }
     renderPanelContents();
+  }
+
+  function clampPositionToViewport(left, top, el, margin = 8) {
+    const rect = el.getBoundingClientRect();
+    const width = rect.width || el.offsetWidth || 390;
+    const height = rect.height || el.offsetHeight || 48;
+    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+    const maxTop = Math.max(margin, window.innerHeight - height - margin);
+    return {
+      left: Math.round(Math.min(Math.max(margin, left), maxLeft)),
+      top: Math.round(Math.min(Math.max(margin, top), maxTop))
+    };
+  }
+
+  function applyFixedPosition(el, pos, defaultStyles) {
+    if (!el) return;
+    if (pos && typeof pos.left === "number" && typeof pos.top === "number") {
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      if (el.offsetWidth > 0 && el.offsetHeight > 0) {
+        const clamped = clampPositionToViewport(pos.left, pos.top, el);
+        el.style.left = `${clamped.left}px`;
+        el.style.top = `${clamped.top}px`;
+      } else {
+        el.style.left = `${pos.left}px`;
+        el.style.top = `${pos.top}px`;
+      }
+    } else if (defaultStyles) {
+      el.style.left = "auto";
+      el.style.top = "auto";
+      el.style.right = defaultStyles.right;
+      el.style.bottom = defaultStyles.bottom;
+    }
+  }
+
+  function applyPanelPosition() {
+    const panel = document.getElementById("sa-panel");
+    if (!panel || panel.classList.contains("sa-hidden")) return;
+    applyFixedPosition(panel, currentState?.settings?.panelPosition, {
+      right: "24px",
+      bottom: "78px"
+    });
+  }
+
+  function applyFabPosition() {
+    const container = document.getElementById("smartapply-floating-container");
+    if (!container || container.style.display === "none") return;
+    applyFixedPosition(container, currentState?.settings?.fabPosition, {
+      right: "24px",
+      bottom: "24px"
+    });
+  }
+
+  async function saveWidgetPosition(settingKey, pos) {
+    if (!isExtensionValid()) return;
+    try {
+      if (currentState) {
+        currentState.settings = currentState.settings || {};
+        currentState.settings[settingKey] = pos;
+      }
+      const latestState = await window.SmartApplyStorage.getState();
+      latestState.settings = latestState.settings || {};
+      latestState.settings[settingKey] = pos;
+      currentState = latestState;
+      await window.SmartApplyStorage.setState(latestState);
+    } catch (e) {
+      if (!isExtensionValid()) {
+        cleanupInvalidatedContext();
+      }
+    }
+  }
+
+  function attachDraggable({ handle, target, ignoreSelector, threshold = 0, onDragEnd, onDragFlag }) {
+    if (!handle || !target) return;
+
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (ignoreSelector && e.target.closest(ignoreSelector)) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startRect = target.getBoundingClientRect();
+      let hasMoved = false;
+
+      if (threshold === 0) {
+        e.preventDefault();
+      }
+
+      const onPointerMove = (moveEvt) => {
+        const dx = moveEvt.clientX - startX;
+        const dy = moveEvt.clientY - startY;
+
+        if (!hasMoved) {
+          if (Math.hypot(dx, dy) < threshold) return;
+          hasMoved = true;
+          isDraggingWidget = true;
+          target.classList.add("sa-dragging");
+          target.style.left = `${startRect.left}px`;
+          target.style.top = `${startRect.top}px`;
+          target.style.right = "auto";
+          target.style.bottom = "auto";
+        }
+
+        const clamped = clampPositionToViewport(startRect.left + dx, startRect.top + dy, target);
+        target.style.left = `${clamped.left}px`;
+        target.style.top = `${clamped.top}px`;
+      };
+
+      const finishDrag = () => {
+        window.removeEventListener("pointermove", onPointerMove, true);
+        window.removeEventListener("pointerup", finishDrag, true);
+        window.removeEventListener("pointercancel", finishDrag, true);
+        target.classList.remove("sa-dragging");
+        isDraggingWidget = false;
+
+        if (hasMoved) {
+          if (onDragFlag) onDragFlag();
+          const finalRect = target.getBoundingClientRect();
+          const finalPos = clampPositionToViewport(finalRect.left, finalRect.top, target);
+          target.style.left = `${finalPos.left}px`;
+          target.style.top = `${finalPos.top}px`;
+          if (onDragEnd) onDragEnd(finalPos);
+        }
+      };
+
+      window.addEventListener("pointermove", onPointerMove, true);
+      window.addEventListener("pointerup", finishDrag, true);
+      window.addEventListener("pointercancel", finishDrag, true);
+    });
   }
 
   function createFloatingWidget() {
@@ -147,11 +282,15 @@
 
     container.innerHTML = `
       <div id="sa-panel" class="sa-panel sa-hidden">
-        <div class="sa-panel-header">
+        <div id="sa-panel-header" class="sa-panel-header" title="Click and drag to move">
           <div class="sa-panel-title">
+            <span class="sa-drag-grip" aria-hidden="true">⠿</span>
             <span>⚡ SmartApply Autofill</span>
           </div>
-          <button id="sa-close-btn" class="sa-close-btn" title="Close">×</button>
+          <div class="sa-header-actions">
+            <button id="sa-reset-pos-btn" class="sa-header-icon-btn" title="Reset popup position">↺</button>
+            <button id="sa-close-btn" class="sa-close-btn" title="Close">×</button>
+          </div>
         </div>
         <div class="sa-profile-bar">
           <span>Profile:</span>
@@ -164,14 +303,15 @@
           <button id="sa-tab-suggestions" class="sa-btn sa-btn-secondary">Smart Suggestions</button>
           <button id="sa-open-profile-btn" class="sa-btn sa-btn-secondary">Edit Profile ↗</button>
         </div>
+        <div id="sa-summary-strip" class="sa-summary-strip"></div>
         <div id="sa-status-banner" class="sa-status-banner"></div>
         <div id="sa-body-list" class="sa-body-list"></div>
         <div class="sa-footer-note">
-          🔒 Local-only storage • Never auto-submits forms
+          🔒 Local-only • Drag header to move • Never auto-submits
         </div>
       </div>
       <div class="sa-fab-wrapper">
-        <button id="sa-fab-trigger" class="sa-fab-btn" title="Open SmartApply Job Autofill">
+        <button id="sa-fab-trigger" class="sa-fab-btn" title="Click to open • Drag to move">
           <span>⚡ Autofill Job Form</span>
           <span id="sa-fab-count" class="sa-fab-badge">0</span>
         </button>
@@ -183,6 +323,8 @@
 
     // Event bindings
     const panel = document.getElementById("sa-panel");
+    const panelHeader = document.getElementById("sa-panel-header");
+    const resetPosBtn = document.getElementById("sa-reset-pos-btn");
     const fabBtn = document.getElementById("sa-fab-trigger");
     const dismissBtn = document.getElementById("sa-fab-dismiss");
     const closeBtn = document.getElementById("sa-close-btn");
@@ -193,13 +335,52 @@
     const tabSuggestions = document.getElementById("sa-tab-suggestions");
     const openProfileBtn = document.getElementById("sa-open-profile-btn");
 
+    // Draggable popup panel (via header) + persistent position
+    attachDraggable({
+      handle: panelHeader,
+      target: panel,
+      ignoreSelector: "button, select, input, a",
+      threshold: 0,
+      onDragEnd: (pos) => saveWidgetPosition("panelPosition", pos)
+    });
+
+    // Draggable floating button (via FAB with 5px click threshold) + persistent position
+    attachDraggable({
+      handle: fabBtn,
+      target: container,
+      ignoreSelector: "#sa-fab-dismiss",
+      threshold: 5,
+      onDragFlag: () => {
+        suppressNextFabClick = true;
+        setTimeout(() => {
+          suppressNextFabClick = false;
+        }, 50);
+      },
+      onDragEnd: (pos) => saveWidgetPosition("fabPosition", pos)
+    });
+
+    resetPosBtn.addEventListener("click", () => {
+      saveWidgetPosition("panelPosition", null);
+      saveWidgetPosition("fabPosition", null);
+      applyFixedPosition(panel, null, { right: "24px", bottom: "78px" });
+      applyFixedPosition(container, null, { right: "24px", bottom: "24px" });
+      showStatusBanner("Popup position reset to bottom-right.");
+    });
+
     fabBtn.addEventListener("click", async () => {
+      if (suppressNextFabClick) {
+        suppressNextFabClick = false;
+        return;
+      }
       if (!isExtensionValid()) {
         cleanupInvalidatedContext();
         return;
       }
       await refreshState();
       panel.classList.toggle("sa-hidden");
+      if (!panel.classList.contains("sa-hidden")) {
+        applyPanelPosition();
+      }
       renderPanelContents();
     });
 
@@ -316,6 +497,22 @@
         .join("");
     }
 
+    const matchedTotal = scannedFields.filter((f) => f.status === "matched" || f.status === "file_resume").length;
+    const missingTotal = scannedFields.filter((f) => f.status === "missing_profile_value" || f.status === "unmatched").length;
+    const suggestionTotal = scannedFields.filter((f) => f.status === "suggestion" || f.status === "unmatched").length;
+
+    const tabReview = document.getElementById("sa-tab-review");
+    const tabMissing = document.getElementById("sa-tab-missing");
+    const tabSuggestions = document.getElementById("sa-tab-suggestions");
+    if (tabReview) tabReview.textContent = `All Fields (${scannedFields.length})`;
+    if (tabMissing) tabMissing.textContent = `Missing (${missingTotal})`;
+    if (tabSuggestions) tabSuggestions.textContent = `Suggestions (${suggestionTotal})`;
+
+    const summaryStrip = document.getElementById("sa-summary-strip");
+    if (summaryStrip) {
+      summaryStrip.innerHTML = `<span><strong>${matchedTotal}</strong> of <strong>${scannedFields.length}</strong> fields ready to autofill</span><span>${missingTotal} empty • ${suggestionTotal} suggestions</span>`;
+    }
+
     const listEl = document.getElementById("sa-body-list");
     if (!listEl) return;
 
@@ -337,8 +534,16 @@
       const card = document.createElement("div");
       card.className = "sa-field-card";
 
+      const currentElValue = item.element && item.element.type !== "file" ? (item.element.value || "").trim() : "";
+      const isAlreadyFilled = Boolean(item.value && currentElValue && currentElValue === String(item.value).trim());
+
       let pillClass = "sa-pill-matched";
-      let pillText = item.status === "file_resume" ? "Resume Upload" : `Matched (${Math.round(item.confidence * 100)}%)`;
+      let pillText = item.status === "file_resume"
+        ? (item.hasResumeData ? "Resume Ready" : "No Resume PDF")
+        : isAlreadyFilled
+        ? "Filled ✓"
+        : `Matched (${Math.round(item.confidence * 100)}%)`;
+
       if (item.status === "missing_profile_value") {
         pillClass = "sa-pill-missing";
         pillText = "Empty in Profile";
@@ -346,6 +551,10 @@
         pillClass = "sa-pill-suggestion";
         pillText = item.status === "suggestion" ? "Smart Suggestion" : "Manual Pick";
       }
+
+      const mappingSubtitle = item.category && item.fieldLabel && item.status !== "suggestion" && item.status !== "unmatched"
+        ? `${item.category} → ${item.fieldLabel}`
+        : (item.element?.tagName?.toLowerCase() || "input");
 
       const displayVal = item.value
         ? item.value
@@ -355,7 +564,10 @@
 
       card.innerHTML = `
         <div class="sa-field-card-top">
-          <span class="sa-field-name">${escapeHtml(item.signals.primaryDisplayLabel)}</span>
+          <div class="sa-field-title-wrap">
+            <span class="sa-field-name">${escapeHtml(item.signals.primaryDisplayLabel)}</span>
+            <span class="sa-field-mapping">${escapeHtml(mappingSubtitle)}</span>
+          </div>
           <span class="sa-pill ${pillClass}">${pillText}</span>
         </div>
         <div class="sa-field-val">${escapeHtml(displayVal)}</div>
@@ -374,17 +586,21 @@
           chip.addEventListener("click", () => {
             window.SmartApplyAutofill.fillSingleField(item.element, s.value);
             showStatusBanner(`Filled "${item.signals.primaryDisplayLabel}" with ${s.label}`);
+            renderPanelContents();
           });
           sugWrap.appendChild(chip);
         });
         card.appendChild(sugWrap);
       }
 
-      // Manual field selector dropdown for any detected input
+      // Manual field selector + quick Fill/Locate controls
+      const actionsRow = document.createElement("div");
+      actionsRow.className = "sa-card-actions";
+
       if (item.status !== "file_resume") {
         const select = document.createElement("select");
         select.className = "sa-manual-select";
-        select.innerHTML = `<option value="">— Manually choose a profile field to fill —</option>` +
+        select.innerHTML = `<option value="">— Choose profile field —</option>` +
           allOptions
             .map(
               (opt) =>
@@ -396,13 +612,53 @@
           if (val) {
             window.SmartApplyAutofill.fillSingleField(item.element, val);
             showStatusBanner(`Manually filled "${item.signals.primaryDisplayLabel}"`);
+            renderPanelContents();
           }
         });
-        card.appendChild(select);
+        actionsRow.appendChild(select);
       }
 
+      if ((item.status === "matched" && item.value) || item.status === "file_resume") {
+        const fillOneBtn = document.createElement("button");
+        fillOneBtn.type = "button";
+        fillOneBtn.className = "sa-mini-btn sa-mini-btn-fill";
+        fillOneBtn.textContent = item.status === "file_resume" ? "Attach" : "Fill";
+        fillOneBtn.addEventListener("click", () => {
+          if (item.status === "file_resume") {
+            const res = window.SmartApplyAutofill.attachResumeToFileInput(item.element, activeProfile);
+            showStatusBanner(res.ok ? `Attached "${res.fileName}"` : res.reason);
+          } else {
+            window.SmartApplyAutofill.fillSingleField(item.element, item.value);
+            showStatusBanner(`Filled "${item.signals.primaryDisplayLabel}"`);
+          }
+          renderPanelContents();
+        });
+        actionsRow.appendChild(fillOneBtn);
+      }
+
+      const locateBtn = document.createElement("button");
+      locateBtn.type = "button";
+      locateBtn.className = "sa-mini-btn";
+      locateBtn.title = "Scroll to field on page";
+      locateBtn.textContent = "⌖";
+      locateBtn.addEventListener("click", () => {
+        focusAndPulseField(item.element);
+      });
+      actionsRow.appendChild(locateBtn);
+
+      card.appendChild(actionsRow);
       listEl.appendChild(card);
     });
+  }
+
+  function focusAndPulseField(el) {
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const prevOutline = el.style.outline;
+    el.style.outline = "3px solid #4f46e5";
+    setTimeout(() => {
+      el.style.outline = prevOutline || "";
+    }, 1500);
   }
 
   function escapeHtml(str) {
@@ -428,15 +684,80 @@
             if (!isExtensionValid()) return;
             const serialized = scannedFields.map((f) => ({
               index: f.index,
-              fieldLabel: f.fieldLabel,
+              key: f.key || "",
+              fieldLabel: f.fieldLabel || "",
+              category: f.category || "",
               pageLabel: f.signals.primaryDisplayLabel,
+              tagName: f.element ? f.element.tagName.toLowerCase() : "input",
+              inputType: f.element ? (f.element.getAttribute("type") || f.element.tagName.toLowerCase()).toLowerCase() : "text",
+              currentValue: f.element && f.element.type !== "file" ? (f.element.value || "").trim() : "",
               status: f.status,
               confidence: f.confidence,
-              value: f.value
+              value: f.value,
+              reason: f.reason || "",
+              hasResumeData: Boolean(f.hasResumeData),
+              suggestions: (f.suggestions || []).slice(0, 4)
             }));
             try {
               sendResponse({ ok: true, fields: serialized });
             } catch (e) {}
+          });
+          return true;
+        }
+
+        if (msg.action === "FILL_SINGLE_FIELD") {
+          refreshState().then(() => {
+            if (!isExtensionValid()) return;
+            const target = scannedFields.find((f) => f.index === msg.index);
+            if (!target) {
+              try { sendResponse({ ok: false, reason: "Field not found on page." }); } catch (e) {}
+              return;
+            }
+            let ok = false;
+            let message = "";
+            if (target.status === "file_resume") {
+              const res = window.SmartApplyAutofill.attachResumeToFileInput(target.element, activeProfile);
+              ok = res.ok;
+              message = res.ok ? `Attached "${res.fileName}"` : res.reason;
+            } else {
+              const val = msg.value !== undefined ? msg.value : target.value;
+              ok = window.SmartApplyAutofill.fillSingleField(target.element, val);
+              message = ok ? `Filled "${target.signals.primaryDisplayLabel}"` : "Could not fill field.";
+            }
+            renderPanelContents();
+            try { sendResponse({ ok, message }); } catch (e) {}
+          });
+          return true;
+        }
+
+        if (msg.action === "HIGHLIGHT_FIELD") {
+          const target = scannedFields.find((f) => f.index === msg.index);
+          if (target && target.element) {
+            focusAndPulseField(target.element);
+            try { sendResponse({ ok: true }); } catch (e) {}
+          } else {
+            try { sendResponse({ ok: false }); } catch (e) {}
+          }
+          return true;
+        }
+
+        if (msg.action === "OPEN_FLOATING_PANEL") {
+          isDismissedOnThisTab = false;
+          refreshState().then(() => {
+            if (!isExtensionValid()) return;
+            if (!document.getElementById("smartapply-floating-container")) {
+              createFloatingWidget();
+            }
+            const container = document.getElementById("smartapply-floating-container");
+            const panel = document.getElementById("sa-panel");
+            if (container) container.style.display = "";
+            if (panel) {
+              panel.classList.remove("sa-hidden");
+              applyFabPosition();
+              applyPanelPosition();
+            }
+            renderPanelContents();
+            try { sendResponse({ ok: true }); } catch (e) {}
           });
           return true;
         }
@@ -513,6 +834,13 @@
     });
     domObserver = observer;
     observer.observe(document.documentElement, { childList: true, subtree: true });
+
+    window.addEventListener("resize", () => {
+      if (!isDraggingWidget) {
+        applyFabPosition();
+        applyPanelPosition();
+      }
+    });
   }
 
   if (document.readyState === "loading") {

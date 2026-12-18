@@ -22,14 +22,57 @@
     }
   }
 
+  function createDefaultSettings() {
+    return {
+      showFloatingButton: true,
+      highlightFilledFields: true,
+      minConfidenceThreshold: 0.72,
+      panelPosition: null,
+      fabPosition: null
+    };
+  }
+
+  function applyStateMigrations(state) {
+    if (!state || typeof state !== "object") return false;
+    let changed = false;
+
+    if (!state.settings) {
+      state.settings = createDefaultSettings();
+      changed = true;
+    } else if (state.settings.showFloatingButton === undefined) {
+      state.settings.showFloatingButton = true;
+      changed = true;
+    }
+
+    if (!state.migrations) {
+      state.migrations = {};
+      changed = true;
+    }
+
+    if (!state.migrations.vitBhopalV1 && state.profiles && typeof state.profiles === "object") {
+      Object.values(state.profiles).forEach((profile) => {
+        if (!profile || !profile.education) return;
+        if (profile.education.collegeName === "Vellore Institute of Technology") {
+          profile.education.collegeName = "Vellore Institute of Technology (VIT) Bhopal";
+        }
+        if (profile.education.degree === "Bachelor of Technology (B.Tech)") {
+          profile.education.degree = "B. Tech CSE AI ML";
+        }
+      });
+      state.migrations.vitBhopalV1 = true;
+      changed = true;
+    }
+
+    return changed;
+  }
+
   function createInitialState() {
     const defaults = global.SmartApplyDefaults;
     return {
       activeProfileId: "general",
-      settings: {
-        showFloatingButton: true,
-        highlightFilledFields: true,
-        minConfidenceThreshold: 0.72
+      settings: createDefaultSettings(),
+      migrations: {
+        vitBhopalV1: true
       },
       profiles: defaults ? defaults.clone(defaults.SAMPLE_PROFILES) : {}
     };
@@ -42,10 +85,8 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.profiles) {
-          if (!parsed.settings) {
-            parsed.settings = { showFloatingButton: true, highlightFilledFields: true, minConfidenceThreshold: 0.72 };
-          } else if (parsed.settings.showFloatingButton === undefined) {
-            parsed.settings.showFloatingButton = true;
+          if (applyStateMigrations(parsed)) {
+            writeLocalStorageState(parsed);
           }
           return parsed;
         }
@@ -81,10 +122,11 @@
                 }
                 if (res && res[STORAGE_KEY] && res[STORAGE_KEY].profiles) {
                   const state = res[STORAGE_KEY];
-                  if (!state.settings) {
-                    state.settings = { showFloatingButton: true, highlightFilledFields: true, minConfidenceThreshold: 0.72 };
-                  } else if (state.settings.showFloatingButton === undefined) {
-                    state.settings.showFloatingButton = true;
+                  if (applyStateMigrations(state)) {
+                    try {
+                      chrome.storage.local.set({ [STORAGE_KEY]: state }, () => resolve(state));
+                      return;
+                    } catch (e) {}
                   }
                   resolve(state);
                 } else {
