@@ -315,8 +315,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   autofillBtn.addEventListener("click", () => {
     sendTabMessage({ action: "TRIGGER_AUTOFILL" }, (res) => {
       if (res && res.summary) {
-        showAlert(`Autofilled ${res.summary.filledCount} field(s)! Review the form before submitting.`);
-        scanActiveTab();
+        window.close();
       }
     });
   });

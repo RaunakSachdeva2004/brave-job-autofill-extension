@@ -41,12 +41,12 @@ brave-job-autofill-extension/
 ├── content/
 │   ├── matcher.js                 # Heuristic label matcher, alias detector, and Smart Suggestion engine
 │   ├── autofill.js                # React/Vue/Angular-compatible DOM event dispatcher + DataTransfer resume upload
-│   ├── content.js                 # Draggable & persistent floating widget, domain filter, review panel & MutationObserver
-│   └── widget.css                 # Scoped stylesheet for draggable floating widget, resizable panel & highlights
+│   ├── content.js                 # Draggable floating widget, inline field suggestions popover, auto-close & MutationObserver
+│   └── widget.css                 # Scoped stylesheet for floating widget, inline suggestion popover, toast & highlights
 ├── popup/
 │   ├── popup.html                 # Brave toolbar popup UI with global floating toggle & expanded field preview
 │   ├── popup.css                  # Toolbar popup styling (460px wide) with filter chips and field cards
-│   └── popup.js                   # Profile switcher, completion meter, interactive field preview & live toggle sync
+│   └── popup.js                   # Profile switcher, completion meter, interactive field preview & auto-close on autofill
 ├── options/
 │   ├── options.html               # Full profile management & configuration dashboard
 │   ├── options.css                # Responsive dashboard styling
@@ -110,9 +110,10 @@ SmartApply works on modern ATS platforms (Greenhouse, Lever, Workday, Ashby, Tal
 
 1. Open any job application page in Brave.
 2. Make sure you have selected your desired active profile (via the toolbar popup or the floating widget).
-3. Use either of two convenient ways to fill the form:
-   - **Option A — Floating Action Button (Recommended)**: Look for the floating **Autofill Job Form** button on the page. Click it to open the draggable floating panel, then click **Autofill Form (One Click)**.
-   - **Option B — Brave Toolbar Popup**: Click the SmartApply extension icon in the Brave toolbar and click **Autofill Current Page** (or click **Open Floating Popup** to pop out the draggable panel onto the page).
+3. Use any of three convenient ways to fill the form:
+   - **Option A — Floating Action Button (Recommended)**: Look for the floating **Autofill Job Form** button on the page. Click it to open the draggable floating panel, then click **Autofill Form (One Click)**. The panel closes automatically after filling and displays a brief confirmation toast.
+   - **Option B — Brave Toolbar Popup**: Click the SmartApply extension icon in the Brave toolbar and click **Autofill Current Page** (the toolbar popup closes automatically after filling), or click **Open Floating Popup** to pop out the draggable panel onto the page.
+   - **Option C — Inline Field Suggestions (Click Any Text Box)**: Click or focus any text input or `<textarea>` on the form to open a contextual suggestion popover directly below that field. Pick the top recommended match, a related suggestion, or any saved profile value with one click (typing filters the list live, and `Escape` or clicking outside dismisses it).
 4. All recognized fields (Name, Email, Phone, College, Degree, Experience, Skills, LinkedIn, GitHub, etc.) will be automatically populated.
 5. Inputs flash with a gentle green outline so you can immediately see what has been filled.
 
@@ -132,7 +133,7 @@ The on-page floating widget (**Autofill Job Form**) and toolbar popup provide re
 - **Enhanced Preview Detected Fields**:
   - Both the toolbar popup (`460px` wide) and the floating panel display structured preview cards with live filter tabs (**All**, **Ready / Missing**, **Suggestions**), category-to-field mappings (e.g., `Education -> College / University Name`), confidence/status badges, and scrollable multi-line value previews.
   - Each card supports one-click **Fill Field** / **Attach Resume** actions and a **Locate** button to scroll directly to and highlight that input on the page.
-- **Smart Suggestions**: Job applications often have ambiguous or multi-purpose inputs (e.g., a field named `"Academic Score"` could be your CGPA, 12th percentage, or 10th percentage; or `"Profile URL"` could be GitHub or LinkedIn). Instead of guessing blindly, SmartApply detects these and provides 1-click suggestion chips so you can choose the right value.
+- **Smart Suggestions & Inline Textbox Popover**: Job applications often have ambiguous or multi-purpose inputs (e.g., a field named `"Academic Score"` could be your CGPA, 12th percentage, or 10th percentage; or `"Profile URL"` could be GitHub or LinkedIn). Instead of guessing blindly, SmartApply detects these and provides 1-click suggestion chips in the panel—and clicking any text box or `<textarea>` directly on the form opens an inline popover with recommended matches and all saved profile values for instant 1-click filling (while still excluding password, payment, and search fields).
 - **SPA & Dynamic Forms**: When applying on single-page applications (React, Angular, Vue) where questions appear step-by-step or dynamically after selecting dropdowns, SmartApply uses a `MutationObserver` to automatically detect newly inserted inputs.
 
 ### 3.5 Adding Custom Questions & Reusable Answers
@@ -163,6 +164,8 @@ SmartApply includes an offline test career portal covering real-world applicatio
 2. Click **Preview Detected Fields** in the toolbar popup, or click the floating **Autofill Job Form** button in the bottom-right corner and drag the panel anywhere on screen.
 3. Click **Autofill Form (One Click)**.
 4. Verify the test results:
+   - The floating panel closes automatically after filling and shows a confirmation toast.
+   - Clicking any text input or textarea (such as **Academic Score** or **LinkedIn URL**) opens the inline suggestion popover directly beneath that field.
    - Personal information, Education, Experience, and Social links populate automatically.
    - The PDF resume is attached to the resume file input.
    - The **Create Portal Password** input is **safely blocked/ignored** (status: `blocked`).

@@ -450,6 +450,17 @@
     return list;
   }
 
+  function getLabelByKey(profile, key) {
+    if (!key) return "";
+    if (key.startsWith("custom:")) {
+      const cfId = key.replace("custom:", "");
+      const found = (profile?.customFields || []).find((c) => c.id === cfId);
+      return found ? found.label || key : key;
+    }
+    const rule = FIELD_RULES.find((r) => r.key === key);
+    return rule ? rule.label : key;
+  }
+
   function getValueByKey(profile, key) {
     if (!profile || !key) return "";
     if (key.startsWith("custom:")) {
@@ -568,14 +579,11 @@
     // 3. Check if field matches an ambiguous pattern (e.g. "Academic Score")
     for (const amb of AMBIGUOUS_PATTERNS) {
       if (amb.pattern.test(primaryNorm) && bestScore < 0.92) {
-        const suggestions = amb.candidateKeys.map((k) => {
-          const r = FIELD_RULES.find((item) => item.key === k);
-          return {
-            key: k,
-            label: r ? r.label : k,
-            value: getValueByKey(profile, k)
-          };
-        });
+        const suggestions = amb.candidateKeys.map((k) => ({
+          key: k,
+          label: getLabelByKey(profile, k),
+          value: getValueByKey(profile, k)
+        }));
         return {
           status: "suggestion",
           key: suggestions[0]?.key || "",
