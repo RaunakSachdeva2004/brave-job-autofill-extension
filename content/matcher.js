@@ -6,11 +6,12 @@
  * for Smart Suggestions while strictly excluding passwords, payments, and sensitive auth inputs.
  */
 (function(global) {
-  const BLOCKED_KEYWORDS = [
-    "password", "passcode", "passwd", "pin", "cvv", "cvc", "creditcard", "cardnumber",
-    "routingnumber", "bankaccount", "ssn", "socialsecurity", "aadhaar", "pan_number",
-    "otp", "verification_code", "captcha", "secret", "token"
+  const BLOCKED_SUBSTRINGS = [
+    "password", "passcode", "passwd", "creditcard", "cardnumber",
+    "routingnumber", "bankaccount", "socialsecurity", "aadhaar", "pan_number",
+    "verification_code", "captcha"
   ];
+  const BLOCKED_WORD_REGEX = /\b(pin|cvv|cvc|ssn|otp|secret|token)\b/i;
 
   // Canonical field definitions with aliases, input type hints, and profile value getters
   const FIELD_RULES = [
@@ -343,7 +344,8 @@
   function normalizeText(str) {
     return (str || "")
       .toLowerCase()
-      .replace(/[* requiredd:?()\[\]]/gi, " ")
+      .replace(/\brequired\b/gi, " ")
+      .replace(/[*?:()\[\]]/g, " ")
       .replace(/[_\-./]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -427,7 +429,9 @@
       return true;
     }
     const raw = (signals.combinedNormalized + " " + (el.id || "") + " " + (el.name || "")).toLowerCase();
-    return BLOCKED_KEYWORDS.some((kw) => raw.includes(kw));
+    if (BLOCKED_SUBSTRINGS.some((kw) => raw.includes(kw))) return true;
+    const withoutPinCode = raw.replace(/\b(pincode|pin\s*code)\b/gi, " ");
+    return BLOCKED_WORD_REGEX.test(withoutPinCode);
   }
 
   function getAllProfileOptions(profile) {
@@ -642,6 +646,8 @@
     ).filter((el) => {
       // Skip elements inside our own SmartApply widget
       if (el.closest("#smartapply-root-host") || el.closest("[data-smartapply-ignore='true']")) return false;
+      const type = (el.getAttribute("type") || "").toLowerCase();
+      if (type === "file") return true;
       const style = window.getComputedStyle(el);
       if (style.display === "none" || style.visibility === "hidden") return false;
       return true;

@@ -88,10 +88,36 @@
     "greenhouse",
     "lever",
     "ashby",
-    "smartrecruiters"
+    "smartrecruiters",
+    "form",
+    "forms",
+    "hiring",
+    "recruit",
+    "recruiting",
+    "recruitment",
+    "intern",
+    "internship",
+    "candidate",
+    "talent",
+    "position",
+    "opening",
+    "vacancy",
+    "naukri",
+    "internshala",
+    "unstop",
+    "wellfound",
+    "typeform",
+    "tally"
   ];
 
+  function isGoogleFormPage() {
+    const host = (window.location.hostname || "").toLowerCase();
+    const path = (window.location.pathname || "").toLowerCase();
+    return host === "docs.google.com" && path.startsWith("/forms");
+  }
+
   function isBlockedDomain() {
+    if (isGoogleFormPage()) return false;
     const host = (window.location.hostname || "").toLowerCase();
     if (!host) return false;
     return BLOCKED_DOMAINS.some((domain) => host === domain || host.endsWith("." + domain));
@@ -106,19 +132,45 @@
     return scannedFields.filter((f) => f.status === "matched" || f.status === "file_resume").length;
   }
 
+  function countRecognizedFields() {
+    return scannedFields.filter(
+      (f) =>
+        f.status === "matched" ||
+        f.status === "file_resume" ||
+        f.status === "suggestion" ||
+        f.status === "missing_profile_value"
+    ).length;
+  }
+
   function isLikelyFormPage() {
     if (isDismissedOnThisTab) return false;
     if (isBlockedDomain()) return false;
+    if (window !== window.top && (window.innerWidth < 250 || window.innerHeight < 180)) {
+      return false;
+    }
+
+    if (isGoogleFormPage()) {
+      return scannedFields.length >= 1;
+    }
 
     const inputs = document.querySelectorAll(
-      "input:not([type='hidden']):not([type='submit']):not([type='button']), textarea, select"
+      "input:not([type='hidden']):not([type='submit']):not([type='button']):not([type='reset']):not([type='image']), textarea, select"
     );
-    if (inputs.length < 2) return false;
+    if (inputs.length === 0) return false;
 
     const matchedCount = countMatchedFields();
-    if (matchedCount === 0) return false;
+    const recognizedCount = countRecognizedFields();
+    const hasPasswordInput = Boolean(document.querySelector("input[type='password']"));
 
-    return matchedCount >= 3 || hasJobKeywords();
+    if (hasPasswordInput && recognizedCount <= 1 && !hasJobKeywords()) {
+      return false;
+    }
+
+    if (inputs.length < 2 && !(hasJobKeywords() && matchedCount >= 1)) {
+      return false;
+    }
+
+    return matchedCount >= 2 || (recognizedCount >= 2 && hasJobKeywords()) || (matchedCount >= 1 && hasJobKeywords());
   }
 
   function updateWidgetVisibility() {
@@ -128,9 +180,8 @@
     }
     const container = document.getElementById("smartapply-floating-container");
     const isEnabled = currentState?.settings?.showFloatingButton !== false;
-    const matchedCount = countMatchedFields();
 
-    if (!isEnabled || isDismissedOnThisTab || matchedCount === 0 || !isLikelyFormPage()) {
+    if (!isEnabled || isDismissedOnThisTab || !isLikelyFormPage()) {
       if (container) {
         container.style.display = "none";
       }
@@ -324,7 +375,7 @@
       </div>
     `;
 
-    document.body.appendChild(container);
+    (document.body || document.documentElement).appendChild(container);
 
     // Event bindings
     const panel = document.getElementById("sa-panel");
@@ -524,9 +575,10 @@
 
   function renderPanelContents() {
     const matchedCount = countMatchedFields();
+    const recognizedCount = countRecognizedFields();
     const container = document.getElementById("smartapply-floating-container");
 
-    if (matchedCount === 0) {
+    if (!isLikelyFormPage()) {
       if (container) {
         container.style.display = "none";
       }
@@ -534,7 +586,7 @@
     }
 
     const countBadge = document.getElementById("sa-fab-count");
-    if (countBadge) countBadge.textContent = String(matchedCount);
+    if (countBadge) countBadge.textContent = String(matchedCount || recognizedCount);
 
     const profileSelect = document.getElementById("sa-profile-select");
     if (profileSelect && currentState && currentState.profiles) {
@@ -731,6 +783,7 @@
         if (msg.action === "SCAN_PAGE") {
           refreshState().then(() => {
             if (!isExtensionValid()) return;
+            if (window !== window.top && scannedFields.length === 0) return;
             const serialized = scannedFields.map((f) => ({
               index: f.index,
               key: f.key || "",
@@ -747,9 +800,16 @@
               hasResumeData: Boolean(f.hasResumeData),
               suggestions: (f.suggestions || []).slice(0, 4)
             }));
-            try {
-              sendResponse({ ok: true, fields: serialized });
-            } catch (e) {}
+            const reply = () => {
+              try {
+                sendResponse({ ok: true, fields: serialized });
+              } catch (e) {}
+            };
+            if (window === window.top && serialized.length === 0 && document.querySelector("iframe")) {
+              setTimeout(reply, 150);
+            } else {
+              reply();
+            }
           });
           return true;
         }
@@ -794,6 +854,7 @@
           isDismissedOnThisTab = false;
           refreshState().then(() => {
             if (!isExtensionValid()) return;
+            if (window !== window.top && scannedFields.length === 0) return;
             if (!document.getElementById("smartapply-floating-container")) {
               createFloatingWidget();
             }
@@ -814,6 +875,7 @@
         if (msg.action === "TRIGGER_AUTOFILL") {
           refreshState().then(() => {
             if (!isExtensionValid()) return;
+            if (window !== window.top && scannedFields.length === 0) return;
             const summary = window.SmartApplyAutofill.autofillDetectedFields(scannedFields, activeProfile);
             closeFloatingPanel();
             showFloatingToast(
