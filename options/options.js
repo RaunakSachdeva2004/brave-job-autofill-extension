@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     "personal.phone",
     "personal.currentLocation",
     "personal.dateOfBirth",
+    "personal.aadhaarNumber",
+    "personal.panNumber",
     "education.collegeName",
     "education.degree",
     "education.branch",

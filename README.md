@@ -214,7 +214,7 @@ To add new built-in heuristic rules for recognizing specific job portal inputs, 
 ## 7. Privacy, Security & Limitations
 
 - **100% Local Storage**: All profiles, contact details, answers, widget positions, and encoded resume files are stored strictly within `chrome.storage.local` inside your local browser. No data is ever transmitted to external servers, analytics providers, or cloud APIs.
-- **Sensitive Input Protection**: SmartApply explicitly filters and hard-blocks inputs matching passwords (`type="password"`), payment cards (`cvv`, `cardnumber`), banking credentials, OTPs, and national IDs (`ssn`, `aadhaar`, `pan_number`).
+- **Sensitive Input Protection**: SmartApply explicitly filters and hard-blocks inputs matching passwords (`type="password"`), payment cards (`cvv`, `cardnumber`), banking credentials, OTPs, and `ssn`. (Aadhaar and PAN Card fields are supported locally in `chrome.storage.local` and are never pre-populated in sample profiles.)
 - **Never Auto-Submits**: SmartApply dispatches standard `input`, `change`, and `blur` events so frontend frameworks (React, Vue, Angular) register the updated values, but **never clicks the submit button** or calls `form.submit()`. You always retain full control to review the form before submitting.
 - **Cross-Origin Sandboxed Iframes**: For job forms rendered inside sandboxed third-party iframes with strict cross-origin policies, click inside the iframe or right-click to open the frame URL in its own tab.
 - **Custom File Dropzones**: Standard `<input type="file">` fields accept programmatic file attachment via the HTML5 `DataTransfer` API. Custom drag-and-drop dropzones that do not maintain an underlying `<input type="file">` element will require selecting the file manually.

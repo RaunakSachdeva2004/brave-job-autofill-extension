@@ -18,7 +18,9 @@
       state: "",
       country: "",
       postalCode: "",
-      dateOfBirth: ""
+      dateOfBirth: "",
+      aadhaarNumber: "",
+      panNumber: ""
     },
     education: {
       tenthScore: "",
@@ -89,7 +91,9 @@
         state: "Karnataka",
         country: "India",
         postalCode: "560001",
-        dateOfBirth: "2003-05-14"
+        dateOfBirth: "2003-05-14",
+        aadhaarNumber: "",
+        panNumber: ""
       },
       education: {
         tenthScore: "94.6%",
@@ -158,7 +162,9 @@
         state: "Karnataka",
         country: "India",
         postalCode: "560001",
-        dateOfBirth: "2003-05-14"
+        dateOfBirth: "2003-05-14",
+        aadhaarNumber: "",
+        panNumber: ""
       },
       education: {
         tenthScore: "94.6%",
@@ -227,7 +233,9 @@
         state: "Karnataka",
         country: "India",
         postalCode: "560001",
-        dateOfBirth: "2003-05-14"
+        dateOfBirth: "2003-05-14",
+        aadhaarNumber: "",
+        panNumber: ""
       },
       education: {
         tenthScore: "94.6%",

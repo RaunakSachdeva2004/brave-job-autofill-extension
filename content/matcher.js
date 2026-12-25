@@ -8,7 +8,7 @@
 (function(global) {
   const BLOCKED_SUBSTRINGS = [
     "password", "passcode", "passwd", "creditcard", "cardnumber",
-    "routingnumber", "bankaccount", "socialsecurity", "aadhaar", "pan_number",
+    "routingnumber", "bankaccount", "socialsecurity",
     "verification_code", "captcha"
   ];
   const BLOCKED_WORD_REGEX = /\b(pin|cvv|cvc|ssn|otp|secret|token)\b/i;
@@ -89,6 +89,32 @@
       partialAliases: ["date_of_birth", "birth_date", "dob"],
       negativeAliases: ["graduation", "start", "end"],
       getValue: (p) => p.personal?.dateOfBirth
+    },
+    {
+      key: "personal.aadhaarNumber",
+      label: "Aadhaar Number",
+      category: "Personal",
+      exactAliases: [
+        "aadhaar", "aadhaar number", "aadhaar no", "aadhaar card", "aadhaar card number",
+        "aadhar", "aadhar number", "aadhar no", "aadhar card", "aadhar card number",
+        "adhar", "adhar number", "adhar no", "adhar card", "adhar card number",
+        "uidai", "uidai number"
+      ],
+      partialAliases: ["aadhaar", "aadhar", "adhar", "uidai"],
+      negativeAliases: ["upload", "file", "copy", "photo", "image", "pdf", "attachment"],
+      getValue: (p) => p.personal?.aadhaarNumber
+    },
+    {
+      key: "personal.panNumber",
+      label: "PAN Card Number",
+      category: "Personal",
+      exactAliases: [
+        "pan", "pan number", "pan no", "pan card", "pan card number",
+        "pan id", "enter pan", "your pan", "permanent account number"
+      ],
+      partialAliases: ["pan_number", "pan_no", "pan_card", "pancard", "permanent_account"],
+      negativeAliases: ["company", "employer", "upload", "file", "copy", "photo", "image", "pdf", "attachment", "panel", "expand", "span"],
+      getValue: (p) => p.personal?.panNumber
     },
     {
       key: "education.collegeName",
@@ -437,7 +463,8 @@
       return true;
     }
     const raw = (signals.combinedNormalized + " " + (el.id || "") + " " + (el.name || "")).toLowerCase();
-    if (BLOCKED_SUBSTRINGS.some((kw) => raw.includes(kw))) return true;
+    const sanitizedForCardCheck = raw.replace(/(aadha?ar|adhar|pan)[\s_-]*card[\s_-]*(number|no)?/gi, " ");
+    if (BLOCKED_SUBSTRINGS.some((kw) => sanitizedForCardCheck.includes(kw))) return true;
     const withoutPinCode = raw.replace(/\b(pincode|pin\s*code)\b/gi, " ");
     return BLOCKED_WORD_REGEX.test(withoutPinCode);
   }
