@@ -63,6 +63,19 @@
       changed = true;
     }
 
+    if (!state.migrations.githubUrlV1 && state.profiles && typeof state.profiles === "object") {
+      Object.values(state.profiles).forEach((profile) => {
+        if (!profile) return;
+        if (!profile.socials) profile.socials = {};
+        const currentGithub = String(profile.socials.github || "").trim();
+        if (!currentGithub || currentGithub === "https://github.com/aarav-sharma-dev") {
+          profile.socials.github = "https://github.com/RaunakSachdeva2004";
+        }
+      });
+      state.migrations.githubUrlV1 = true;
+      changed = true;
+    }
+
     return changed;
   }
 
@@ -72,7 +85,8 @@
       activeProfileId: "general",
       settings: createDefaultSettings(),
       migrations: {
-        vitBhopalV1: true
+        vitBhopalV1: true,
+        githubUrlV1: true
       },
       profiles: defaults ? defaults.clone(defaults.SAMPLE_PROFILES) : {}
     };
@@ -245,6 +259,10 @@
           highlightFilledFields: true,
           minConfidenceThreshold: 0.72
         },
+        migrations: {
+          vitBhopalV1: true,
+          githubUrlV1: true
+        },
         profiles: {
           general: emptyProfile
         }
@@ -263,7 +281,7 @@
         { key: "personal.dateOfBirth", label: "Date of Birth", val: profile.personal?.dateOfBirth },
         { key: "education.tenthScore", label: "10th Percentage/CGPA", val: profile.education?.tenthScore },
         { key: "education.twelfthScore", label: "12th Percentage/CGPA", val: profile.education?.twelfthScore },
-        { key: "education.collegeName", label: "College / University", val: profile.education?.collegeName },
+        { key: "education.collegeName", label: "College / Institute / University", val: profile.education?.collegeName },
         { key: "education.degree", label: "Degree", val: profile.education?.degree },
         { key: "education.branch", label: "Branch / Specialization", val: profile.education?.branch },
         { key: "education.cgpa", label: "Current CGPA / GPA", val: profile.education?.cgpa },

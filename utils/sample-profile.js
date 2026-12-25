@@ -115,7 +115,7 @@
       },
       socials: {
         linkedin: "https://www.linkedin.com/in/aarav-sharma-dev",
-        github: "https://github.com/aarav-sharma-dev",
+        github: "https://github.com/RaunakSachdeva2004",
         leetcode: "https://leetcode.com/u/aarav_sharma",
         portfolio: "https://aaravsharma.dev",
         otherLink: "https://kaggle.com/aaravsharma"
@@ -184,7 +184,7 @@
       },
       socials: {
         linkedin: "https://www.linkedin.com/in/aarav-sharma-dev",
-        github: "https://github.com/aarav-sharma-dev",
+        github: "https://github.com/RaunakSachdeva2004",
         leetcode: "https://leetcode.com/u/aarav_sharma",
         portfolio: "https://aaravsharma.dev/ai",
         otherLink: "https://huggingface.co/aaravsharma"
@@ -253,7 +253,7 @@
       },
       socials: {
         linkedin: "https://www.linkedin.com/in/aarav-sharma-dev",
-        github: "https://github.com/aarav-sharma-dev",
+        github: "https://github.com/RaunakSachdeva2004",
         leetcode: "https://leetcode.com/u/aarav_sharma",
         portfolio: "https://aaravsharma.dev/analytics",
         otherLink: "https://public.tableau.com/app/profile/aaravsharma"

@@ -21,7 +21,7 @@
       category: "Personal",
       exactAliases: ["full name", "fullname", "applicant name", "candidate name", "your name", "legal name", "name"],
       partialAliases: ["full_name", "applicant_name", "candidate_name", "user_name"],
-      negativeAliases: ["first", "last", "middle", "college", "university", "company", "project", "reference", "emergency", "father", "mother"],
+      negativeAliases: ["first", "last", "middle", "college", "university", "institute", "institution", "school", "company", "project", "reference", "emergency", "father", "mother"],
       getValue: (p) => p.personal?.fullName
     },
     {
@@ -92,10 +92,18 @@
     },
     {
       key: "education.collegeName",
-      label: "College / University Name",
+      label: "College / Institute / University Name",
       category: "Education",
-      exactAliases: ["college", "college name", "university", "university name", "institution", "institution name", "school", "school / university", "alma mater"],
-      partialAliases: ["college", "university", "institution", "institute_name", "school_name"],
+      exactAliases: [
+        "college", "college name",
+        "institute", "institute name", "institution", "institution name",
+        "university", "university name",
+        "college / institute", "college / university", "institute / university", "college / institute / university",
+        "name of college", "name of institute", "name of institution", "name of university",
+        "educational institute", "educational institution", "academic institution",
+        "school", "school / university", "alma mater"
+      ],
+      partialAliases: ["college", "university", "institute", "institution", "institute_name", "school_name"],
       negativeAliases: ["10th", "12th", "high school", "secondary"],
       getValue: (p) => p.education?.collegeName
     },
@@ -240,7 +248,7 @@
       label: "GitHub Profile URL",
       category: "Social & Coding",
       typeHint: "url",
-      exactAliases: ["github", "github url", "github profile", "github link", "github username", "git profile"],
+      exactAliases: ["github", "github url", "github profile", "github link", "github profile url", "github profile link", "github profile link url", "github link url", "github username", "git profile"],
       partialAliases: ["github", "git_hub"],
       negativeAliases: [],
       getValue: (p) => p.socials?.github
